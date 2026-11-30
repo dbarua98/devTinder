@@ -18,7 +18,7 @@ app.get('/user/data', (req, res) => {
   res.send('User data endpoint');
 });
 
-app.get('admin/getAllData', (req, res) => {
+app.get('/admin/getAllData', (req, res) => {
   // Handle admin data retrieval logic here
   res.send('Admin data endpoint');
 });
