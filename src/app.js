@@ -2,18 +2,30 @@ const express = require('express');
 const app = express();
 const port = 7777;
 
-// Middleware to parse JSON requests
-// app.use(express.json());
+const { adminAuth ,userAuth} = require('./middlewares/auth');
 
-// Sample route
-app.use('/', (req, res) => {
-  res.send('new World!');
+app.use("/user", userAuth)
+app.use("/admin", adminAuth)
+
+
+app.post('/user/login', (req, res) => {
+  // Handle user login logic here
+  res.send('User login endpoint');
 });
-app.use('/test', (req, res) => {
-  res.send('test World!');
+
+app.get('/user/data', (req, res) => {
+  // Handle user data retrieval logic here
+  res.send('User data endpoint');
 });
-app.use('/hello', (req, res) => {
-  res.send('Hello World!');
+
+app.get('admin/getAllData', (req, res) => {
+  // Handle admin data retrieval logic here
+  res.send('Admin data endpoint');
+});
+
+app.get('/admin/deleteUser', (req, res) => {
+  // Handle admin user deletion logic here
+  res.send('Admin delete user endpoint');
 });
 
 // Start the server
