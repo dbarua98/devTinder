@@ -1,45 +1,96 @@
 const express = require('express');
+const {connectDB} = require('./config/database'); // Import the database configuration
+const User = require('./models/user');
 const app = express();
 const port = 7777;
 
-const { adminAuth ,userAuth} = require('./middlewares/auth');
+app.use(express.json());
 
-app.use("/user", userAuth)
-app.use("/admin", adminAuth)
+app.post('/signup', async (req, res) => {
+  try {
+    const { firstName, lastName, email, password, age, gender } = req.body;
 
+    // Create a new user instance
+    const newUser = new User({
+      firstName,
+      lastName,
+      email,
+      password,
+      age,
+      gender
+    });
 
-app.post('/user/login', (req, res) => {
-  // Handle user login logic here
-  res.send('User login endpoint');
-});
+    // Save the user to the database
+    await newUser.save();
 
-app.get('/user/data', (req, res) => {
-  // Handle user data retrieval logic here
-  res.send('User data endpoint');
-});
-
-app.get('/admin/getAllData', (req, res) => {
-    try {
-         // Handle admin data retrieval logic here
-  throw new Error('Intentional error for testing'); // Example of throwing an error
-  res.send('Admin data endpoint');
-    }  
-    catch (error) {
-    console.error('Error occurred while retrieving admin data:', error);
-    res.status(500).send('An error occurred while retrieving admin data.');
+    res.status(201).json({ message: 'User registered successfully' });
+  } catch (error) {
+    console.error('Error during signup:', error);
+    res.status(500).json({ error: 'Internal server error' });
   }
- 
 });
 
-app.get('/admin/deleteUser', (req, res) => {
-  // Handle admin user deletion logic here
-  res.send('Admin delete user endpoint');
+app.get('/user', async (req, res) => {
+    const userEmail = req.body.email; // Get the email from query parameters
+  try {
+    const users = await User.find({ email: userEmail }); // Find users with the specified email
+    if (users.length === 0) {
+      return res.status(404).json({ message: 'No users found with the specified email' });
+    }
+    res.json(users);
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
-app.use('/',(err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).send('Something went wrong! Please try again later.');
+
+app.get('/feed', async (req, res) => {
+  try {
+    const feed = await User.find(); // Fetch all users for the feed
+    res.json(feed);
+  } catch (error) {
+    console.error('Error fetching feed:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
-// Start the server
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`);
-}); 
+
+app.delete('/user', async (req, res) => {
+  try {
+    const userId = req.body.userId; // Get the user ID from the request body
+    const user = await User.findByIdAndDelete(userId); // Delete the user by ID
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    res.json({ message: 'User deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting user:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+app.patch('/user', async (req, res) => {
+  try {
+    const userId = req.body.userId; // Get the user ID from the request body
+    const updateData = req.body.updateData; // Get the update data from the request body
+
+  const user = await User.findByIdAndUpdate(userId, updateData, {returnDocument: 'after'});
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    res.json({ message: 'User updated successfully', user });
+  } catch (error) {
+    console.error('Error updating user:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Connect to the database and start the server 
+
+connectDB().then(() => {
+  // Start the server after successful database connection
+  app.listen(port, () => {
+    console.log(`Server is running on http://localhost:${port}`);
+  });
+}).catch((error) => {
+  console.error('Error connecting to MongoDB:', error);
+});
