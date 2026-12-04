@@ -1,5 +1,8 @@
 const mongoose = require('mongoose');
 const validator = require('validator');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
+
 
 const userSchema = new mongoose.Schema({
     firstName: {
@@ -26,7 +29,7 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: true,
         validate(value) {
-            if(validator.isStrongPassword(value, { minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1 })) {
+            if (validator.isStrongPassword(value, { minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1 })) {
                 return true;
             } else {
                 throw new Error('Password must be at least 8 characters long and contain at least one lowercase letter, one uppercase letter, one number, and one symbol');
@@ -67,6 +70,16 @@ const userSchema = new mongoose.Schema({
     },
 }, { timestamps: true });
 
+
+userSchema.methods.getJWT = async function () {
+    const token = await jwt.sign({ userId: this._id }, 'DEV@TINDER', { expiresIn: '1h' });
+    return token;
+};
+
+userSchema.methods.validatePassword = async function (password) {
+    const isMatch = await bcrypt.compare(password, this.password);
+    return isMatch;
+};
 const User = mongoose.model('User', userSchema);
 
 module.exports = User;

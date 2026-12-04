@@ -6,6 +6,14 @@ const port = 7777;
 const { validateSignupData } = require('./utils/validation');
 const validator = require('validator');
 const bcrypt = require('bcrypt');
+const cookieParser = require('cookie-parser');
+const jwt = require('jsonwebtoken');
+const { userAuth } = require('./middlewares/auth'); // Import the userAuth middleware
+
+// Middleware to parse cookies
+app.use(cookieParser());
+
+// Middleware to parse JSON request bodies
 
 app.use(express.json());
 
@@ -69,12 +77,13 @@ app.post('/login', async (req, res) => {
         }
 
         // Compare the provided password with the hashed password in the database
-        const isPasswordValid = await bcrypt.compare(password, user.password);
-
+        const isPasswordValid = await user.validatePassword(password);
+        // const token = jwt.sign({ userId: user._id }, 'DEV@TINDER', { expiresIn: '1h' }); // Generate a JWT token
+        const token = await user.getJWT(); // Use the getJWT method to generate a JWT token
+        res.cookie('token', token, { httpOnly: true, maxAge: 3600000 }); // Set the token in an HTTP-only cookie
         if (!isPasswordValid) {
             return res.status(401).json({ message: 'Invalid credentials' });
         }
-
         res.json({ message: 'Login successful', user });
     } catch (error) {
         console.error('Error during login:', error);
@@ -82,7 +91,22 @@ app.post('/login', async (req, res) => {
     }
 });
 
-app.get('/user', async (req, res) => {
+app.get('/profile', userAuth, async (req, res) => {
+
+
+    try {
+        const user = req.user; // Get the authenticated user from the request
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+        res.json(user);
+    } catch (error) {
+        console.error('Error fetching user profile:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+app.get('/user', userAuth, async (req, res) => {
     const userEmail = req.body.email; // Get the email from query parameters
     try {
         const users = await User.find({ email: userEmail }); // Find users with the specified email
@@ -96,7 +120,7 @@ app.get('/user', async (req, res) => {
     }
 });
 
-app.get('/feed', async (req, res) => {
+app.get('/feed', userAuth, async (req, res) => {
     try {
         const feed = await User.find(); // Fetch all users for the feed
         res.json(feed);
@@ -106,7 +130,7 @@ app.get('/feed', async (req, res) => {
     }
 });
 
-app.delete('/user', async (req, res) => {
+app.delete('/user', userAuth, async (req, res) => {
     try {
         const userId = req.body.userId; // Get the user ID from the request body
         const user = await User.findByIdAndDelete((userId), { runValidators: true }); // Delete the user by ID
@@ -120,7 +144,7 @@ app.delete('/user', async (req, res) => {
     }
 });
 
-app.patch('/user/:userId', async (req, res) => {
+app.patch('/user/:userId', userAuth, async (req, res) => {
     try {
         const ALLOWED_UPDATE_FIELDS = ['firstName', 'lastName', 'password', 'age', 'gender', 'photoUrl', 'about', 'skills']; // Define allowed fields for update
         const userId = req.params?.userId; // Get the user ID from the request parameters

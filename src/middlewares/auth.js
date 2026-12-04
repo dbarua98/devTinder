@@ -1,25 +1,24 @@
-const adminAuth = (req, res, next) => {
-  // Check if the user is an admin
-  const token = 'xyz'; // Example token, replace with your logic
-  const isAdmin = token === 'xyz'; // Example check, replace with your logic
+const jwt = require('jsonwebtoken');
+const User = require('../models/user');
 
-  if (isAdmin) {
-    next(); // User is an admin, proceed to the next middleware
-  } else {
-    res.status(401).send('Access denied. Admins only.');
+const userAuth = async (req, res, next) => {
+  const token = req.cookies.token; // Get the token from cookies
+  if (!token) {
+    return res.status(401).json({ message: 'Unauthorized' });
+  }
+
+  try {
+    const decoded = jwt.verify(token, 'DEV@TINDER'); // Verify the token
+    const user = await User.findById(decoded.userId); // Find the user by ID
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    req.user = user; // Attach the user object to the request for further use
+    next(); // Proceed to the next middleware or route handler
+  } catch (error) {
+    console.error('Error verifying token:', error);
+    res.status(401).json({ message: 'Invalid token' });
   }
 };
 
-const userAuth = (req, res, next) => {
-  // Check if the user is authenticated
-  const token = 'abc'; // Example token, replace with your logic
-  const isAuthenticated = token === 'abc'; // Example check, replace with your logic
-
-  if (isAuthenticated) {
-    next(); // User is authenticated, proceed to the next middleware
-  } else {
-    res.status(401).send('Access denied. Please log in.');
-  }
-};
-
-module.exports = {adminAuth, userAuth};
+module.exports = { userAuth };
