@@ -71,10 +71,18 @@ app.delete('/user', async (req, res) => {
     }
 });
 
-app.patch('/user', async (req, res) => {
+app.patch('/user/:userId', async (req, res) => {
     try {
-        const userId = req.body.userId; // Get the user ID from the request body
+        const ALLOWED_UPDATE_FIELDS = ['firstName', 'lastName', 'password', 'age', 'gender', 'photoUrl', 'about', 'skills']; // Define allowed fields for update
+        const userId = req.params?.userId; // Get the user ID from the request parameters
         const updateData = req.body.updateData; // Get the update data from the request body
+
+        // Filter updateData to only include allowed fields
+        const isAllowedUpdate = Object.keys(updateData).every((key) => ALLOWED_UPDATE_FIELDS.includes(key));
+
+        if (!isAllowedUpdate) {
+            return res.status(400).json({ message: 'Invalid update fields' });
+        }
 
         const user = await User.findByIdAndUpdate(userId, updateData, { returnDocument: 'after', runValidators: true }); // Update the user by ID and return the updated document
         if (!user) {
