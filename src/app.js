@@ -3,19 +3,35 @@ const { connectDB } = require('./config/database'); // Import the database confi
 const User = require('./models/user');
 const app = express();
 const port = 7777;
+const { validateSignupData } = require('./utils/validation');
+const validator = require('validator');
+const bcrypt = require('bcrypt');
 
 app.use(express.json());
 
 app.post('/signup', async (req, res) => {
+
+    // Validate the signup data
     try {
-        const { firstName, lastName, email, password, age, gender } = req.body;
+        validateSignupData(req);
+    } catch (error) {
+        return res.status(400).json({ message: error.message });
+    }
+    const { firstName, lastName, email, password, age, gender } = req.body;
+
+
+    // Encrypt the password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Create a new User Instance
+    try {
 
         // Create a new user instance
         const newUser = new User({
             firstName,
             lastName,
             email,
-            password,
+            password: hashedPassword,
             age,
             gender
         });
@@ -30,6 +46,39 @@ app.post('/signup', async (req, res) => {
         res.status(500).json({
             error: error.message || 'Internal server error'
         });
+    }
+});
+
+app.post('/login', async (req, res) => {
+    const { email, password } = req.body;
+    const validEmail = validator.isEmail(email);
+    if (!validEmail) {
+        return res.status(400).json({ message: 'Invalid email format' });
+    }
+
+    if (!password) {
+        return res.status(400).json({ message: 'Password is required' });
+    }
+
+    try {
+        // Find the user by email
+        const user = await User.findOne({ email });
+
+        if (!user) {
+            return res.status(404).json({ message: 'Invalid credentials' });
+        }
+
+        // Compare the provided password with the hashed password in the database
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+
+        if (!isPasswordValid) {
+            return res.status(401).json({ message: 'Invalid credentials' });
+        }
+
+        res.json({ message: 'Login successful', user });
+    } catch (error) {
+        console.error('Error during login:', error);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
