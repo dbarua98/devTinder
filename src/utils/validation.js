@@ -31,6 +31,14 @@ const validateSignupData = (req) => {
 
 };
 
+const validateEditProfileData = (req) => {
+    const ALLOWED_FIELDS = ['firstName', 'lastName', 'age', 'gender', 'photoUrl', 'about','skills'];
+ const isEditAllowed =  Object.keys(req.body).every(field => ALLOWED_FIELDS.includes(field));
+
+ return isEditAllowed ? true : (() => { throw new Error('Invalid fields in request body') })();
+};
+
 module.exports = {
-    validateSignupData
+    validateSignupData,
+    validateEditProfileData
 };
