@@ -71,6 +71,7 @@ const userSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 
+
 userSchema.methods.getJWT = async function () {
     const token = await jwt.sign({ userId: this._id }, 'DEV@TINDER', { expiresIn: '1h' });
     return token;
