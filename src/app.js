@@ -3,12 +3,15 @@ const { connectDB } = require('./config/database'); // Import the database confi
 const app = express();
 const port = 7777;
 const cookieParser = require('cookie-parser');
-
+const cors = require('cors');
 // Middleware to parse cookies
 app.use(cookieParser());
 
 // Middleware to parse JSON request bodies
-
+app.use(cors({
+    origin: 'http://localhost:5173', // Replace with your frontend URL
+    credentials: true
+}));
 app.use(express.json());
 
 const authRouter = require('./routes/auth');
