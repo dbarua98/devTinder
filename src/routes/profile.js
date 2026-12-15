@@ -1,6 +1,6 @@
 const express = require('express');
 const { validateEditProfileData } = require('../utils/validation');
-const User = require('../models/User');
+const User = require('../models/user');
 
 
 const profileRouter = express.Router();
