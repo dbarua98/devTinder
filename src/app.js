@@ -6,6 +6,7 @@ const cookieParser = require('cookie-parser');
 const cors = require('cors');
 // Middleware to parse cookies
 app.use(cookieParser());
+require('dotenv').config(); // Load environment variables from .env file
 
 // Middleware to parse JSON request bodies
 app.use(cors({

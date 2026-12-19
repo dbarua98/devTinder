@@ -68,7 +68,6 @@ authRouter.post('/login', async (req, res) => {
 
         // Compare the provided password with the hashed password in the database
         const isPasswordValid = await user.validatePassword(password);
-        // const token = jwt.sign({ userId: user._id }, 'DEV@TINDER', { expiresIn: '1h' }); // Generate a JWT token
         const token = await user.getJWT(); // Use the getJWT method to generate a JWT token
         res.cookie('token', token, { httpOnly: true, maxAge: 3600000 }); // Set the token in an HTTP-only cookie
         if (!isPasswordValid) {
