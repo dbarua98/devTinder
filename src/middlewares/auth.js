@@ -9,7 +9,7 @@ const userAuth = async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, 'DEV@TINDER'); // Verify the token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.userId); // Find the user by ID
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
